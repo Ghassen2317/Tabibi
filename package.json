@@ -1,0 +1,17 @@
+{
+  "name": "tabibi",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "apps/mcp-server"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=apps/api run dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "dev:mcp": "npm --workspace=apps/mcp-server run dev",
+    "seed": "npm --workspace=apps/api run seed",
+    "test": "npm --workspace=apps/api test",
+    "lint": "eslint apps/api/src apps/mcp-server/src apps/web/src"
+  }
+}
