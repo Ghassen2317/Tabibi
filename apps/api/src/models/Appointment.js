@@ -51,6 +51,16 @@ const appointmentSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-appointmentSchema.index({ medecin: 1, debut: 1 }, { unique: true });
+appointmentSchema.index(
+  { medecin: 1, debut: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      statut: { $in: ["RESERVE", "CONFIRME", "HONORE", "ABSENT"] },
+    },git add apps/api/src/models/Appointment.js \
+        apps/api/src/models/ConsultationNote.js \
+        apps/api/src/services/appointmentService.js
+  },
+);
 
 export default mongoose.model("Appointment", appointmentSchema);
