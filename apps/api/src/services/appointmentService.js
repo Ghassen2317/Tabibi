@@ -20,13 +20,31 @@ const ACTIVE_STATUSES = ["RESERVE", "CONFIRME", "HONORE", "ABSENT"];
 const UPCOMING_STATUSES = ["RESERVE", "CONFIRME"];
 const WAITLIST_WINDOW_MINUTES = 30;
 
+function extractErrorChain(err) {
+  return [
+    err,
+    err?.cause,
+    err?.originalError,
+    err?.errorResponse,
+    err?.cause?.originalError,
+    err?.errorResponse?.originalError,
+  ].filter(Boolean);
+}
+
 function isReplicaSetTransactionUnsupported(err) {
-  return (
-    err?.code === 20 ||
-    err?.codeName === "IllegalOperation" ||
-    /Transaction numbers are only allowed on a replica set member/i.test(
-      err?.message || "",
-    )
+  return extractErrorChain(err).some(
+    (e) =>
+      e?.code === 20 ||
+      e?.codeName === "IllegalOperation" ||
+      /Transaction numbers are only allowed on a replica set member or mongos/i.test(
+        e?.message || e?.errmsg || "",
+      ),
+  );
+}
+
+function hasDuplicateKeyError(err) {
+  return extractErrorChain(err).some(
+    (e) => e?.code === 11000 || e?.codeName === "DuplicateKey",
   );
 }
 
@@ -198,15 +216,24 @@ export async function createAppointment({
   };
 
   const session = await Appointment.startSession();
+  let created;
   try {
-    let created;
     try {
       await session.withTransaction(async () => {
         const [appt] = await Appointment.create([docPayload], { session });
         created = appt;
       });
     } catch (err) {
-      if (!isReplicaSetTransactionUnsupported(err)) throw err;
+      if (hasDuplicateKeyError(err)) {
+        throw new AppError(
+          409,
+          "Slot already reserved by another booking",
+          "SLOT_CONFLICT",
+        );
+      }
+      if (!isReplicaSetTransactionUnsupported(err)) {
+        throw err;
+      }
       created = await Appointment.create(docPayload);
     }
 
@@ -215,7 +242,7 @@ export async function createAppointment({
 
     return created.toObject();
   } catch (err) {
-    if (err?.code === 11000) {
+    if (hasDuplicateKeyError(err)) {
       throw new AppError(
         409,
         "Slot already reserved by another booking",
