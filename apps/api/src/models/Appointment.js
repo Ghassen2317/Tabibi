@@ -57,9 +57,7 @@ appointmentSchema.index(
     unique: true,
     partialFilterExpression: {
       statut: { $in: ["RESERVE", "CONFIRME", "HONORE", "ABSENT"] },
-    },git add apps/api/src/models/Appointment.js \
-        apps/api/src/models/ConsultationNote.js \
-        apps/api/src/services/appointmentService.js
+    },
   },
 );
 
